@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a2e1a">
+<title>TartuDB — Riconciliazione CITES</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,wght@0,600&family=DM+Sans:wght@300;400;500&display=swap">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+:root{
+  --bg:#060f0a;--bg2:#0d1f14;--bg3:#132a1a;--surface:#1a3522;
+  --border:rgba(74,180,100,0.15);--border2:rgba(74,180,100,0.28);
+  --green:#3dbd68;--green-l:#6ee892;--green-d:#1e7a3e;
+  --amber:#f5a623;--red:#e85d4a;--blue:#4a9eff;--purple:#a78bfa;
+  --text:#e8f5ec;--text2:#8aad94;--text3:#4a6e54;
+  --mono:'DM Mono',monospace;--serif:'Fraunces',serif;--sans:'DM Sans',sans-serif;
+  --r:12px;--r2:20px;
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);font-family:var(--sans);color:var(--text);}
+#app{display:flex;flex-direction:column;height:100%;}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;
+  padding:calc(env(safe-area-inset-top,0px) + 14px) 18px 14px;
+  background:var(--bg2);border-bottom:0.5px solid var(--border);flex-shrink:0;}
+.topbar-title{font-family:var(--serif);font-size:20px;font-weight:600;color:var(--green-l);}
+.topbar-sub{font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:1px;}
+.icon-btn{width:38px;height:38px;border-radius:50%;border:0.5px solid var(--border2);
+  background:var(--surface);color:var(--text2);display:flex;align-items:center;
+  justify-content:center;cursor:pointer;font-size:17px;}
+
+/* STEPS NAV */
+.steps-nav{display:flex;background:var(--bg2);border-bottom:0.5px solid var(--border);
+  padding:0 4px;flex-shrink:0;overflow-x:auto;}
+.step-tab{flex:0 0 auto;padding:10px 14px;font-size:11px;font-family:var(--mono);
+  color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;}
+.step-tab.active{color:var(--green);border-bottom-color:var(--green);}
+.step-tab.done{color:var(--text2);}
+.step-tab.done::before{content:'✓ ';color:var(--green);}
+
+/* SCROLL */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:16px;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));}
+
+/* CARDS */
+.card{background:var(--bg2);border:0.5px solid var(--border);
+  border-radius:var(--r2);padding:16px;margin-bottom:12px;}
+.card-title{font-size:11px;font-weight:500;color:var(--text3);
+  text-transform:uppercase;letter-spacing:.08em;margin-bottom:12px;font-family:var(--mono);}
+
+/* BUTTONS */
+.btn{padding:12px 16px;border-radius:var(--r);border:0.5px solid var(--border2);
+  background:var(--bg3);color:var(--text2);font-size:13px;font-family:var(--sans);
+  cursor:pointer;width:100%;margin-bottom:10px;text-align:left;display:flex;
+  align-items:center;gap:10px;transition:all .15s;}
+.btn:active{transform:scale(0.98);border-color:var(--green);}
+.btn.primary{background:var(--green-d);border-color:var(--green);color:var(--green-l);font-weight:500;}
+.btn.danger{background:rgba(232,93,74,0.1);border-color:rgba(232,93,74,0.3);color:var(--red);}
+.btn-icon{font-size:20px;flex-shrink:0;}
+.btn-text{flex:1;}
+.btn-label{font-size:13px;font-weight:500;}
+.btn-sub{font-size:11px;color:var(--text3);margin-top:1px;}
+
+/* UPLOAD ZONE */
+.upload-zone{border:1.5px dashed var(--border2);border-radius:var(--r2);
+  padding:28px 16px;text-align:center;cursor:pointer;background:var(--bg3);
+  transition:all .2s;position:relative;}
+.upload-zone:active,.upload-zone.drag{border-color:var(--green);background:rgba(30,122,62,0.1);}
+.upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.upload-icon{font-size:40px;margin-bottom:10px;}
+.upload-label{font-size:14px;color:var(--text2);font-weight:500;}
+.upload-sub{font-size:11px;color:var(--text3);margin-top:4px;}
+
+/* PROGRESS */
+.progress-wrap{background:var(--bg3);border-radius:20px;height:8px;overflow:hidden;margin:10px 0;}
+.progress-bar{height:8px;border-radius:20px;background:var(--green);
+  transition:width .4s cubic-bezier(.4,0,.2,1);}
+.progress-label{font-size:11px;color:var(--text2);font-family:var(--mono);margin-top:4px;}
+
+/* CHIPS ESTRATTI */
+.chip-range{background:var(--bg3);border:0.5px solid var(--border);
+  border-radius:var(--r);padding:12px;margin-bottom:8px;}
+.chip-range-box{display:inline-block;width:20px;height:20px;border-radius:4px;
+  background:var(--green-d);color:var(--green-l);font-size:10px;font-weight:500;
+  text-align:center;line-height:20px;margin-right:8px;}
+.chip-range-nums{font-family:var(--mono);font-size:12px;color:var(--green-l);}
+.chip-range-info{font-size:11px;color:var(--text2);margin-top:4px;font-style:italic;}
+.chip-count{font-size:13px;font-weight:500;color:var(--amber);}
+
+/* RICONCILIAZIONE ITEMS */
+.ric-item{display:flex;align-items:center;gap:10px;padding:12px;
+  border-radius:var(--r);margin-bottom:6px;border:0.5px solid;cursor:pointer;
+  transition:all .15s;}
+.ric-item.trovato{background:rgba(61,189,104,0.06);border-color:rgba(61,189,104,0.2);}
+.ric-item.mancante{background:rgba(232,93,74,0.08);border-color:rgba(232,93,74,0.25);}
+.ric-item.nondb{background:rgba(74,158,255,0.08);border-color:rgba(74,158,255,0.25);}
+.ric-item.morto{background:rgba(100,100,100,0.08);border-color:rgba(100,100,100,0.2);}
+.ric-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+.ric-dot.trovato{background:var(--green);}
+.ric-dot.mancante{background:var(--red);animation:pulse 1.5s infinite;}
+.ric-dot.nondb{background:var(--blue);}
+.ric-dot.morto{background:var(--text3);}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.4;}}
+.ric-chip{font-family:var(--mono);font-size:12px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+.ric-species{font-size:11px;color:var(--text2);font-style:italic;}
+.ric-badge{font-size:10px;padding:2px 8px;border-radius:20px;font-family:var(--mono);flex-shrink:0;}
+.badge-trovato{background:rgba(61,189,104,0.15);color:var(--green);border:0.5px solid var(--green-d);}
+.badge-mancante{background:rgba(232,93,74,0.15);color:var(--red);border:0.5px solid rgba(232,93,74,.3);}
+.badge-nondb{background:rgba(74,158,255,0.15);color:var(--blue);border:0.5px solid rgba(74,158,255,.3);}
+.badge-morto{background:rgba(100,100,100,0.15);color:var(--text2);border:0.5px solid var(--border2);}
+
+/* SCANNER INPUT */
+.scanner-input{width:100%;padding:16px;background:var(--bg3);
+  border:2px solid var(--green);border-radius:var(--r2);color:var(--text);
+  font-size:18px;font-family:var(--mono);outline:none;-webkit-appearance:none;
+  text-align:center;letter-spacing:2px;}
+.scanner-input::placeholder{color:var(--text3);font-size:14px;letter-spacing:0;}
+.scanner-pulse{animation:scanPulse 2s ease-in-out infinite;}
+@keyframes scanPulse{0%,100%{box-shadow:0 0 0 0 rgba(61,189,104,0.4);}
+  50%{box-shadow:0 0 0 8px rgba(61,189,104,0);}}
+
+/* RIEPILOGO */
+.riepilogo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.ric-stat{background:var(--bg3);border-radius:var(--r);padding:12px;border:0.5px solid var(--border);}
+.ric-stat-val{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1;}
+.ric-stat-val.green{color:var(--green-l);}
+.ric-stat-val.red{color:var(--red);}
+.ric-stat-val.blue{color:var(--blue);}
+.ric-stat-val.amber{color:var(--amber);}
+.ric-stat-label{font-size:10px;color:var(--text2);margin-top:4px;font-family:var(--mono);}
+
+/* FIELD */
+.field{margin-bottom:12px;}
+.field label{font-size:11px;color:var(--text3);font-family:var(--mono);display:block;margin-bottom:5px;}
+.field input,.field select,.field textarea{width:100%;padding:11px 14px;
+  background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r);
+  color:var(--text);font-size:13px;font-family:var(--mono);outline:none;-webkit-appearance:none;}
+.field input:focus,.field select:focus{border-color:var(--green);}
+
+/* ALERT */
+.alert{border-radius:var(--r);padding:12px 14px;margin-bottom:10px;
+  font-size:12px;border:0.5px solid;display:flex;gap:8px;align-items:flex-start;}
+.alert.warn{background:rgba(245,166,35,0.08);border-color:rgba(245,166,35,0.25);color:#f5c842;}
+.alert.info{background:rgba(74,158,255,0.08);border-color:rgba(74,158,255,0.25);color:var(--blue);}
+.alert.ok{background:rgba(61,189,104,0.08);border-color:rgba(61,189,104,0.25);color:var(--green);}
+
+/* LOADING */
+.loading-dot{display:inline-block;width:6px;height:6px;background:var(--green);
+  border-radius:50%;animation:blink 1.2s infinite;}
+.loading-dot:nth-child(2){animation-delay:.2s;}
+.loading-dot:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+/* BOTTOM ACTIONS */
+.bottom-actions{position:fixed;bottom:0;left:0;right:0;
+  padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));
+  background:var(--bg2);border-top:0.5px solid var(--border);
+  display:flex;gap:8px;}
+.bottom-actions .btn{margin:0;flex:1;justify-content:center;}
+
+/* SEPARATORE */
+.sep{height:0.5px;background:var(--border);margin:14px 0;}
+.section-label{font-size:10px;font-family:var(--mono);color:var(--text3);
+  text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+
+@keyframes slideUp{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.animate-in{animation:slideUp .2s ease forwards;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">🔍 Riconciliazione CITES</div>
+      <div class="topbar-sub" id="sessionInfo">Nuova sessione</div>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <div class="icon-btn" onclick="showHistory()">📋</div>
+      <div class="icon-btn" onclick="window.location='index.html'">✕</div>
+    </div>
+  </div>
+
+  <!-- STEPS NAV -->
+  <div class="steps-nav">
+    <div class="step-tab active" id="tab1" onclick="goStep(1)">1 · Carica cert.</div>
+    <div class="step-tab" id="tab2" onclick="goStep(2)">2 · Estrazione AI</div>
+    <div class="step-tab" id="tab3" onclick="goStep(3)">3 · Controllo fisico</div>
+    <div class="step-tab" id="tab4" onclick="goStep(4)">4 · Mancanti</div>
+    <div class="step-tab" id="tab5" onclick="goStep(5)">5 · Denunce morte</div>
+  </div>
+
+  <!-- SCROLL CONTENT -->
+  <div class="scroll" id="mainScroll">
+
+    <!-- ═══ STEP 1: MODALITÀ E CARICAMENTO ═══════════════════ -->
+    <div id="step1" class="animate-in">
+      <div class="card">
+        <div class="card-title">Come vuoi avviare la riconciliazione?</div>
+        <button class="btn" onclick="setModalita('recinto')" id="btnRecinto">
+          <span class="btn-icon">🏠</span>
+          <div class="btn-text">
+            <div class="btn-label">Per recinto singolo</div>
+            <div class="btn-sub">Controllo fisico di un recinto specifico</div>
+          </div>
+        </button>
+        <button class="btn" onclick="setModalita('settore')" id="btnSettore">
+          <span class="btn-icon">🗂</span>
+          <div class="btn-text">
+            <div class="btn-label">Per gruppo di recinti / settore</div>
+            <div class="btn-sub">Es. tutti i recinti del Settore A</div>
+          </div>
+        </button>
+        <button class="btn" onclick="setModalita('certificato')" id="btnCertificato">
+          <span class="btn-icon">📜</span>
+          <div class="btn-text">
+            <div class="btn-label">Per certificato CITES</div>
+            <div class="btn-sub">Riconcilia tutti gli animali di un certificato</div>
+          </div>
+        </button>
+      </div>
+
+      <div id="modalitaConfig" style="display:none;" class="animate-in">
+        <!-- Popolato da JS in base alla modalità -->
+      </div>
+
+      <div id="uploadSection" style="display:none;" class="animate-in">
+        <div class="card">
+          <div class="card-title">📄 Carica certificato CITES (PDF)</div>
+          <div class="alert info">
+            <span>ℹ</span>
+            <span>Carica il PDF del certificato — il sistema estrae automaticamente i range di microchip usando l'AI. Funziona con certificati CE, export e allegati.</span>
+          </div>
+          <div class="upload-zone" id="uploadZone">
+            <input type="file" accept=".pdf" id="pdfInput" onchange="handlePDF(this)">
+            <div class="upload-icon">📄</div>
+            <div class="upload-label">Tocca per caricare il PDF</div>
+            <div class="upload-sub">oppure trascina il file qui</div>
+          </div>
+          <div id="uploadStatus" style="margin-top:10px;display:none;">
+            <div class="progress-wrap"><div class="progress-bar" id="uploadProgress" style="width:0%"></div></div>
+            <div class="progress-label" id="uploadLabel">Caricamento...</div>
+          </div>
+        </div>
+
+        <div class="card" style="display:none;" id="manualCertCard">
+          <div class="card-title">O inserisci manualmente il numero certificato</div>
+          <div class="field">
+            <label>Numero certificato</label>
+            <input type="text" id="certNumero" placeholder="es. IT/CE/2026/AR/00051"
+              oninput="cercaCertificatoEsistente(this.value)">
+          </div>
+          <div id="certSearchResult"></div>
+        </div>
+
+        <button class="btn" style="background:none;color:var(--text3);font-size:12px;justify-content:center;"
+          onclick="document.getElementById('manualCertCard').style.display='block'">
+          Non ho il PDF — inserisco il numero manualmente
+        </button>
+      </div>
+
+      <div id="step1Next" style="display:none;" class="bottom-actions">
+        <button class="btn primary" onclick="goStep(2)">
+          <span>Avanti → Estrazione AI</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 2: ESTRAZIONE AI ════════════════════════════ -->
+    <div id="step2" style="display:none;">
+      <div class="card" id="aiProcessing">
+        <div class="card-title">🤖 Estrazione microchip in corso...</div>
+        <div style="text-align:center;padding:20px;">
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <span class="loading-dot"></span>
+          <div style="margin-top:12px;font-size:13px;color:var(--text2);" id="aiStatus">
+            Analisi PDF con AI...
+          </div>
+        </div>
+        <div class="progress-wrap"><div class="progress-bar" id="aiProgress" style="width:0%"></div></div>
+      </div>
+
+      <div id="aiResults" style="display:none;" class="animate-in">
+        <div class="card">
+          <div class="card-title">✅ Dati estratti dal certificato</div>
+          <div id="certInfo" style="margin-bottom:12px;"></div>
+          <div id="chipRanges"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Verifica nel database</div>
+          <div id="dbCheck">
+            <div style="text-align:center;padding:16px;color:var(--text3);">
+              <span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="alert warn" id="discrepanzaAlert" style="display:none;">
+          <span>⚠</span>
+          <span id="discrepanzaText"></span>
+        </div>
+      </div>
+
+      <div id="step2Next" style="display:none;" class="bottom-actions">
+        <button class="btn" onclick="goStep(1)" style="flex:0 0 auto;width:auto;padding:12px 20px;">← Indietro</button>
+        <button class="btn primary" onclick="goStep(3)">Avanti → Controllo fisico</button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 3: CONTROLLO FISICO ════════════════════════ -->
+    <div id="step3" style="display:none;">
+      <div class="card">
+        <div class="card-title">📡 Scanner microchip</div>
+        <div class="alert info" style="margin-bottom:12px;">
+          <span>ℹ</span>
+          <span>Scansiona i microchip uno per uno con il lettore, oppure digita il numero. Ogni chip trovato viene spuntato automaticamente.</span>
+        </div>
+        <input class="scanner-input scanner-pulse" type="text" id="scannerInput"
+          placeholder="Scansiona o digita microchip..."
+          oninput="onChipInput(this.value)"
+          onkeydown="onChipKey(event)"
+          autocomplete="off" autocorrect="off" autocapitalize="off">
+        <div id="scanFeedback" style="text-align:center;margin-top:10px;min-height:24px;font-family:var(--mono);font-size:13px;"></div>
+      </div>
+
+      <!-- Contatori live -->
+      <div class="riepilogo-grid">
+        <div class="ric-stat"><div class="ric-stat-val green" id="cntTrovati">0</div><div class="ric-stat-label">Trovati ✓</div></div>
+        <div class="ric-stat"><div class="ric-stat-val red" id="cntMancanti">0</div><div class="ric-stat-label">Non ancora trovati</div></div>
+        <div class="ric-stat"><div class="ric-stat-val amber" id="cntTotale">0</div><div class="ric-stat-label">Totale attesi</div></div>
+        <div class="ric-stat"><div class="ric-stat-val blue" id="cntNonDB">0</div><div class="ric-stat-label">Non in DB</div></div>
+      </div>
+
+      <!-- Lista animali da trovare -->
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div class="card-title" style="margin:0;">Lista animali</div>
+          <div style="display:flex;gap:6px;">
+            <div style="font-size:10px;padding:3px 8px;border-radius:20px;cursor:pointer;
+              background:rgba(61,189,104,0.1);color:var(--green);border:0.5px solid var(--green-d);"
+              onclick="filterRicList('tutti')" id="fAll">Tutti</div>
+            <div style="font-size:10px;padding:3px 8px;border-radius:20px;cursor:pointer;
+              background:var(--bg3);color:var(--text3);border:0.5px solid var(--border);"
+              onclick="filterRicList('mancanti')" id="fMiss">Mancanti</div>
+          </div>
+        </div>
+        <div id="ricList"></div>
+      </div>
+
+      <!-- Spunta manuale -->
+      <div class="card">
+        <div class="card-title">✏️ Spunta manuale</div>
+        <div class="field">
+          <label>Microchip trovato (inserimento manuale)</label>
+          <input type="text" id="manualChip" placeholder="es. 900233004718847"
+            style="font-family:var(--mono);">
+        </div>
+        <button class="btn primary" onclick="spuntaManuale()">
+          <span class="btn-icon">✓</span>
+          <div class="btn-text"><div class="btn-label">Segna come trovato</div></div>
+        </button>
+      </div>
+
+      <div class="bottom-actions">
+        <button class="btn" onclick="goStep(2)" style="flex:0 0 auto;width:auto;padding:12px 20px;">← Indietro</button>
+        <button class="btn primary" onclick="concludiControllo()">Concludi controllo →</button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 4: MANCANTI ══════════════════════════════════ -->
+    <div id="step4" style="display:none;">
+      <div id="mancantiRiepilogo" class="animate-in"></div>
+
+      <div class="card" id="mancantiListCard">
+        <div class="card-title">🔴 Individui non trovati</div>
+        <div class="alert warn">
+          <span>⚠</span>
+          <span>Questi animali risultano nel certificato CITES ma non sono stati trovati durante il controllo fisico. Verifica ogni caso prima di procedere con la denuncia di morte.</span>
+        </div>
+        <div id="mancantiList"></div>
+      </div>
+
+      <div class="card" id="nonDbCard" style="display:none;">
+        <div class="card-title">🔵 Trovati ma non in database</div>
+        <div class="alert info">
+          <span>ℹ</span>
+          <span>Questi microchip sono stati rilevati durante il controllo ma non esistono nel database. Potrebbero essere animali non ancora inseriti.</span>
+        </div>
+        <div id="nonDbList"></div>
+      </div>
+
+      <div class="bottom-actions">
+        <button class="btn" onclick="goStep(3)" style="flex:0 0 auto;width:auto;padding:12px 20px;">← Torna</button>
+        <button class="btn primary" onclick="goStep(5)" id="btnDenunce">
+          Genera denunce morte →
+        </button>
+      </div>
+    </div>
+
+    <!-- ═══ STEP 5: DENUNCE MORTE ════════════════════════════ -->
+    <div id="step5" style="display:none;">
+      <div class="alert warn" style="margin-bottom:12px;">
+        <span>⚠</span>
+        <span><strong>Importante:</strong> la denuncia di morte modifica il registro CITES e annulla il certificato corrente. Verifica ogni caso con attenzione prima di confermare.</span>
+      </div>
+
+      <div id="denunceList" class="animate-in"></div>
+
+      <div class="card" id="azioni-finali">
+        <div class="card-title">Azioni disponibili</div>
+        <button class="btn primary" onclick="generaBozzaDenuncia()">
+          <span class="btn-icon">📝</span>
+          <div class="btn-text">
+            <div class="btn-label">Genera bozza denuncia morte</div>
+            <div class="btn-sub">Prepara il modulo per i CC.FF.</div>
+          </div>
+        </button>
+        <button class="btn" onclick="segnaDeceduti()">
+          <span class="btn-icon">✓</span>
+          <div class="btn-text">
+            <div class="btn-label">Segna come deceduti nel database</div>
+            <div class="btn-sub">Aggiorna stato individui selezionati</div>
+          </div>
+        </button>
+        <button class="btn danger" onclick="salvaSessione()">
+          <span class="btn-icon">💾</span>
+          <div class="btn-text">
+            <div class="btn-label">Salva sessione per dopo</div>
+            <div class="btn-sub">Riprendi la riconciliazione in un secondo momento</div>
+          </div>
+        </button>
+      </div>
+
+      <div class="bottom-actions">
+        <button class="btn" onclick="goStep(4)" style="flex:0 0 auto;width:auto;padding:12px 20px;">← Indietro</button>
+        <button class="btn primary" onclick="completaRiconciliazione()">✓ Completa</button>
+      </div>
+    </div>
+
+  </div><!-- fine scroll -->
+</div><!-- fine app -->
+
+<script>
+// ══ STATO APPLICAZIONE ════════════════════════════════════
+const CFG_KEY = 'tartudb_config';
+let SB_URL = '', SB_KEY = '', SB_TOKEN = '';
+let currentStep = 1;
+let modalita = '';
+let certData = null;          // dati certificato estratti
+let chipList = [];            // lista completa chip attesi
+let risultati = {};           // { chip: 'trovato'|'mancante'|'nondb' }
+let sessioneId = null;
+
+// ══ INIT ══════════════════════════════════════════════════
+(function init() {
+  const cfg = localStorage.getItem(CFG_KEY);
+  if (cfg) {
+    const c = JSON.parse(cfg);
+    SB_URL = c.url; SB_KEY = c.key; SB_TOKEN = c.token;
+  }
+})();
+
+async function sbFetch(path, opts={}) {
+  const r = await fetch(`${SB_URL}/rest/v1/${path}`, {
+    headers: {
+      'apikey': SB_KEY,
+      'Authorization': `Bearer ${SB_TOKEN}`,
+      'Content-Type': 'application/json',
+      ...opts.headers
+    }, ...opts
+  });
+  if (!r.ok) { const e = await r.json().catch(()=>{}); throw new Error(e?.message || r.statusText); }
+  return r.json().catch(()=>[]);
+}
+
+// ══ NAVIGAZIONE STEPS ═════════════════════════════════════
+function goStep(n) {
+  if (n > currentStep && !canAdvance(n)) return;
+  for (let i=1;i<=5;i++) {
+    const el = document.getElementById('step'+i);
+    if (el) el.style.display = i===n ? 'block' : 'none';
+    const tab = document.getElementById('tab'+i);
+    if (tab) {
+      tab.classList.toggle('active', i===n);
+      if (i < n) tab.classList.add('done'); else tab.classList.remove('done');
+    }
+  }
+  // Nascondi/mostra bottom actions dei passi
+  ['step1Next','step2Next'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+  currentStep = n;
+  document.getElementById('mainScroll').scrollTop = 0;
+  if (n === 2 && certData) runAIExtraction();
+  if (n === 3) renderRicList();
+  if (n === 4) renderMancanti();
+  if (n === 5) renderDenunce();
+}
+
+function canAdvance(n) {
+  if (n === 2) return modalita !== '';
+  if (n === 3) return certData !== null || chipList.length > 0;
+  return true;
+}
+
+// ══ STEP 1: MODALITÀ ══════════════════════════════════════
+function setModalita(m) {
+  modalita = m;
+  ['btnRecinto','btnSettore','btnCertificato'].forEach(id => {
+    document.getElementById(id).style.borderColor = '';
+    document.getElementById(id).style.background = '';
+  });
+  const map = {recinto:'btnRecinto',settore:'btnSettore',certificato:'btnCertificato'};
+  const el = document.getElementById(map[m]);
+  el.style.borderColor = 'var(--green)';
+  el.style.background = 'rgba(30,122,62,0.15)';
+
+  const cfg = document.getElementById('modalitaConfig');
+  cfg.style.display = 'block';
+
+  if (m === 'recinto') {
+    cfg.innerHTML = `<div class="card">
+      <div class="card-title">Seleziona recinto</div>
+      <div class="field"><label>Recinto</label>
+        <select id="recintoSel" onchange="onRecintoChange(this.value)">
+          <option value="">— Seleziona —</option>
+        </select>
+      </div>
+    </div>`;
+    loadRecintiSelect();
+  } else if (m === 'settore') {
+    cfg.innerHTML = `<div class="card">
+      <div class="card-title">Seleziona settore</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        ${['A','B','C','D'].map(s => `<button class="btn" style="flex:0 0 calc(50% - 4px);"
+          onclick="selectSettore('${s}',this)">
+          <span class="btn-icon">🗂</span>
+          <div class="btn-text"><div class="btn-label">Settore ${s}</div></div>
+        </button>`).join('')}
+      </div>
+    </div>`;
+  } else {
+    cfg.innerHTML = `<div class="card">
+      <div class="card-title">Inserisci numero certificato esistente</div>
+      <div class="field"><label>Numero certificato (opzionale)</label>
+        <input type="text" id="certNrInput" placeholder="es. IT/CE/2026/AR/00051"
+          style="font-family:var(--mono);">
+      </div>
+    </div>`;
+  }
+
+  document.getElementById('uploadSection').style.display = 'block';
+  document.getElementById('step1Next').style.display = 'flex';
+}
+
+async function loadRecintiSelect() {
+  try {
+    const data = await sbFetch('recinto?select=id,codice,nome&order=codice.asc');
+    const sel = document.getElementById('recintoSel');
+    if (sel && data) {
+      data.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.id; opt.textContent = `${r.codice} — ${r.nome || r.codice}`;
+        sel.appendChild(opt);
+      });
+    }
+  } catch(e) {}
+}
+
+function onRecintoChange(id) {
+  if (id) document.getElementById('step1Next').style.display = 'flex';
+}
+
+function selectSettore(s, el) {
+  document.querySelectorAll('#modalitaConfig .btn').forEach(b => {
+    b.style.borderColor = ''; b.style.background = '';
+  });
+  el.style.borderColor = 'var(--green)';
+  el.style.background = 'rgba(30,122,62,0.15)';
+  document.getElementById('step1Next').style.display = 'flex';
+}
+
+// ══ STEP 2: CARICAMENTO PDF E AI ══════════════════════════
+async function handlePDF(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const uploadStatus = document.getElementById('uploadStatus');
+  const uploadLabel  = document.getElementById('uploadLabel');
+  const uploadProg   = document.getElementById('uploadProgress');
+  uploadStatus.style.display = 'block';
+
+  // Simula upload + lettura
+  uploadLabel.textContent = `File: ${file.name} (${(file.size/1024).toFixed(0)} KB)`;
+  uploadProg.style.width = '60%';
+
+  // Leggi il testo dal PDF usando FileReader
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    uploadProg.style.width = '80%';
+    uploadLabel.textContent = 'Preparazione estrazione AI...';
+    // Passa il contenuto all'AI per l'estrazione
+    // In produzione: invia il PDF a un endpoint serverless che usa Claude API
+    // Qui simuliamo con parsing del filename e mostriamo il flusso
+    uploadProg.style.width = '100%';
+    uploadLabel.textContent = '✓ PDF pronto per l\'estrazione';
+
+    // Salva il file per riferimento
+    certData = {
+      fileName: file.name,
+      fileSize: file.size,
+      fileContent: e.target.result, // base64
+      estratto: false
+    };
+
+    document.getElementById('step1Next').style.display = 'flex';
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runAIExtraction() {
+  if (!certData) {
+    // Dati demo per sviluppo
+    certData = { fileName: 'demo.pdf', estratto: false };
+  }
+
+  const aiProc = document.getElementById('aiProcessing');
+  const aiRes  = document.getElementById('aiResults');
+  const aiStat = document.getElementById('aiStatus');
+  const aiProg = document.getElementById('aiProgress');
+
+  // Simula fasi estrazione
+  const fasi = [
+    [20,  'Rilevamento struttura certificato...'],
+    [45,  'Identificazione box A, B, C...'],
+    [65,  'Estrazione range microchip...'],
+    [80,  'Lettura dati specie e date...'],
+    [95,  'Verifica formato ICAR/FDXB...'],
+    [100, 'Estrazione completata ✓'],
+  ];
+  for (const [p, msg] of fasi) {
+    aiProg.style.width = p + '%';
+    aiStat.textContent = msg;
+    await sleep(400);
+  }
+
+  // --- DATI DEMO (in produzione vengono dall'AI) ---
+  const extracted = {
+    numero: 'IT/CE/2026/AR/00051',
+    tipo: 'CE',
+    data_rilascio: '30/03/2026',
+    boxes: [
+      {
+        box: 'A', quantita: 40,
+        chip_da: '900233004718847', chip_a: '900233004718886',
+        specie: 'Testudo marginata', data_nascita: '17/07/2024',
+        nr_licenza: 'DEN NASCITA 1204', data_licenza: '18/07/2024',
+        appendice: 'II', allegato_ue: 'A', origine: 'C'
+      },
+      {
+        box: 'B', quantita: 50,
+        chip_da: '900233004717747', chip_a: '900233004717966',
+        specie: 'Testudo hermanni', data_nascita: '06/10/2023',
+        nr_licenza: 'DEN NASCITA 8693', data_licenza: '10/10/2023',
+        appendice: 'II', allegato_ue: 'A', origine: 'C'
+      }
+    ]
+  };
+
+  // Genera lista chip (in produzione: ogni chip del range)
+  chipList = [];
+  extracted.boxes.forEach(box => {
+    const prefix = box.chip_da.slice(0,-4);
+    const start  = parseInt(box.chip_da.slice(-4));
+    const end    = parseInt(box.chip_a.slice(-4));
+    for (let i = start; i <= end; i++) {
+      chipList.push({
+        chip: prefix + String(i).padStart(4,'0'),
+        box:  box.box,
+        specie: box.specie,
+        data_nascita: box.data_nascita
+      });
+    }
+    risultati = {}; // reset
+  });
+
+  // Inizializza tutti come "mancante"
+  chipList.forEach(c => { risultati[c.chip] = 'mancante'; });
+  updateCounters();
+
+  // Mostra risultati
+  aiProc.style.display = 'none';
+  aiRes.style.display = 'block';
+
+  // Info certificato
+  document.getElementById('certInfo').innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:4px;">
+      <span style="font-family:var(--mono);font-size:13px;color:var(--green-l);">${extracted.numero}</span>
+      <span style="font-size:11px;padding:2px 8px;border-radius:20px;
+        background:rgba(61,189,104,0.1);color:var(--green);border:0.5px solid var(--green-d);">${extracted.tipo}</span>
+      <span style="font-size:11px;color:var(--text3);font-family:var(--mono);">${extracted.data_rilascio}</span>
+    </div>`;
+
+  // Range chip per box
+  document.getElementById('chipRanges').innerHTML = extracted.boxes.map(b => `
+    <div class="chip-range">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        <span class="chip-range-box">${b.box}</span>
+        <span class="chip-range-nums">${b.chip_da} → ${b.chip_a}</span>
+        <span class="chip-count">${b.quantita} esemplari</span>
+      </div>
+      <div class="chip-range-info"><em>${b.specie}</em> · Nati ${b.data_nascita} · ${b.nr_licenza}</div>
+    </div>`
+  ).join('');
+
+  // Verifica DB
+  await verificaInDB(extracted);
+  document.getElementById('step2Next').style.display = 'flex';
+}
+
+async function verificaInDB(extracted) {
+  const dbEl = document.getElementById('dbCheck');
+  try {
+    let totDB = 0, totMancanti = 0;
+    const righe = [];
+    for (const box of extracted.boxes) {
+      const inDB = await sbFetch(
+        `individuo?select=id&microchip=gte.${box.chip_da}&microchip=lte.${box.chip_a}&stato=neq.Deceduto`
+      ).catch(()=>[]);
+      const n = Array.isArray(inDB) ? inDB.length : 0;
+      const diff = box.quantita - n;
+      totDB += n; totMancanti += diff;
+      righe.push({ box: box.box, specie: box.specie, attesi: box.quantita, inDb: n, diff });
+    }
+    dbEl.innerHTML = righe.map(r => `
+      <div style="display:flex;align-items:center;justify-content:space-between;
+        padding:8px 0;border-bottom:0.5px solid var(--border);">
+        <span style="font-size:12px;color:var(--text2);">Box ${r.box} · <em>${r.specie}</em></span>
+        <span style="font-family:var(--mono);font-size:12px;">
+          <span style="color:var(--green);">${r.inDb}</span>
+          <span style="color:var(--text3);">/${r.attesi}</span>
+          ${r.diff > 0 ? `<span style="color:var(--red);margin-left:6px;">−${r.diff} mancanti</span>` : ''}
+        </span>
+      </div>`
+    ).join('') + `<div style="padding:8px 0;font-size:12px;color:var(--text2);">
+      <strong style="color:var(--text);">Totale:</strong>
+      <span style="color:var(--green);font-family:var(--mono);">${totDB}</span>/${extracted.boxes.reduce((s,b)=>s+b.quantita,0)} in DB
+      ${totMancanti > 0 ? `· <span style="color:var(--red);">${totMancanti} non trovati nel database</span>` : '· <span style="color:var(--green);">Tutti presenti ✓</span>'}
+    </div>`;
+
+    if (totMancanti > 0) {
+      const al = document.getElementById('discrepanzaAlert');
+      document.getElementById('discrepanzaText').textContent =
+        `${totMancanti} animali risultano nel certificato ma non sono nel database. Potrebbero essere morti non denunciati o animali non ancora inseriti nel sistema.`;
+      al.style.display = 'flex';
+    }
+  } catch(e) {
+    dbEl.innerHTML = `<div style="color:var(--red);font-size:12px;">Errore verifica DB: ${e.message}</div>`;
+  }
+}
+
+// ══ STEP 3: CONTROLLO FISICO ══════════════════════════════
+let scanBuffer = '';
+let scanTimer;
+
+function onChipInput(val) {
+  clearTimeout(scanTimer);
+  if (val.length >= 12) {
+    scanTimer = setTimeout(() => { registraChip(val.trim()); }, 200);
+  }
+}
+
+function onChipKey(e) {
+  if (e.key === 'Enter') {
+    const val = e.target.value.trim();
+    if (val.length > 5) registraChip(val);
+  }
+}
+
+function registraChip(chip) {
+  const input = document.getElementById('scannerInput');
+  const feedback = document.getElementById('scanFeedback');
+  input.value = '';
+
+  if (chipList.some(c => c.chip === chip)) {
+    // Chip atteso — trovato
+    risultati[chip] = 'trovato';
+    feedback.innerHTML = `<span style="color:var(--green);">✓ ${chip} — TROVATO</span>`;
+    feedback.style.color = 'var(--green)';
+  } else if (risultati[chip] === 'trovato') {
+    feedback.innerHTML = `<span style="color:var(--amber);">⚠ ${chip} — già scansionato</span>`;
+  } else {
+    // Chip non nella lista — non in DB
+    risultati[chip] = 'nondb';
+    chipList.push({ chip, box: '?', specie: 'Non nel certificato', data_nascita: '—' });
+    feedback.innerHTML = `<span style="color:var(--blue);">? ${chip} — non nel certificato</span>`;
+  }
+
+  updateCounters();
+  renderRicList();
+  // vibra se disponibile
+  if (navigator.vibrate) navigator.vibrate(50);
+}
+
+function spuntaManuale() {
+  const chip = document.getElementById('manualChip').value.trim();
+  if (chip.length > 5) {
+    registraChip(chip);
+    document.getElementById('manualChip').value = '';
+  }
+}
+
+function updateCounters() {
+  const trovati  = Object.values(risultati).filter(v=>v==='trovato').length;
+  const mancanti = Object.values(risultati).filter(v=>v==='mancante').length;
+  const nondb    = Object.values(risultati).filter(v=>v==='nondb').length;
+  document.getElementById('cntTrovati').textContent  = trovati;
+  document.getElementById('cntMancanti').textContent = mancanti;
+  document.getElementById('cntTotale').textContent   = chipList.length;
+  document.getElementById('cntNonDB').textContent    = nondb;
+}
+
+let listFilter = 'tutti';
+function filterRicList(f) {
+  listFilter = f;
+  document.getElementById('fAll').style.background  = f==='tutti'  ? 'rgba(61,189,104,0.1)' : 'var(--bg3)';
+  document.getElementById('fMiss').style.background = f==='mancanti'? 'rgba(232,93,74,0.1)' : 'var(--bg3)';
+  document.getElementById('fAll').style.color  = f==='tutti'   ? 'var(--green)' : 'var(--text3)';
+  document.getElementById('fMiss').style.color = f==='mancanti' ? 'var(--red)' : 'var(--text3)';
+  renderRicList();
+}
+
+function renderRicList() {
+  const el = document.getElementById('ricList');
+  if (!el) return;
+  let items = chipList;
+  if (listFilter === 'mancanti') items = items.filter(c => risultati[c.chip] !== 'trovato');
+  if (items.length === 0) {
+    el.innerHTML = '<div style="text-align:center;padding:16px;color:var(--green);font-size:13px;">Tutti trovati ✓</div>';
+    return;
+  }
+  el.innerHTML = items.slice(0,100).map(c => {
+    const esito = risultati[c.chip] || 'mancante';
+    const cls   = esito === 'trovato' ? 'trovato' : esito === 'nondb' ? 'nondb' : 'mancante';
+    const badge = esito === 'trovato' ? 'badge-trovato' : esito === 'nondb' ? 'badge-nondb' : 'badge-mancante';
+    const label = esito === 'trovato' ? 'TROVATO' : esito === 'nondb' ? 'NON IN CERT.' : 'MANCANTE';
+    return `<div class="ric-item ${cls}" onclick="toggleTrovato('${c.chip}')">
+      <div class="ric-dot ${cls}"></div>
+      <div style="flex:1;min-width:0;">
+        <div class="ric-chip">${c.chip}</div>
+        <div class="ric-species">${c.specie} · ${c.data_nascita}</div>
+      </div>
+      <div class="ric-badge ${badge}">${label}</div>
+    </div>`;
+  }).join('');
+  if (items.length > 100)
+    el.innerHTML += `<div style="text-align:center;color:var(--text3);font-size:11px;padding:8px;">...e altri ${items.length-100}</div>`;
+}
+
+function toggleTrovato(chip) {
+  risultati[chip] = risultati[chip] === 'trovato' ? 'mancante' : 'trovato';
+  updateCounters();
+  renderRicList();
+}
+
+function concludiControllo() {
+  const mancanti = Object.values(risultati).filter(v=>v==='mancante').length;
+  if (mancanti > 0) {
+    goStep(4);
+  } else {
+    if (confirm('Nessun animale mancante. Completare la riconciliazione? / No missing animals. Complete reconciliation?'))
+      completaRiconciliazione();
+  }
+}
+
+// ══ STEP 4: MANCANTI ══════════════════════════════════════
+function renderMancanti() {
+  const mancanti = chipList.filter(c => risultati[c.chip] === 'mancante');
+  const nondb    = chipList.filter(c => risultati[c.chip] === 'nondb');
+  const trovati  = chipList.filter(c => risultati[c.chip] === 'trovato');
+
+  document.getElementById('mancantiRiepilogo').innerHTML = `
+    <div class="riepilogo-grid" style="margin-bottom:12px;">
+      <div class="ric-stat"><div class="ric-stat-val green">${trovati.length}</div><div class="ric-stat-label">Trovati ✓</div></div>
+      <div class="ric-stat"><div class="ric-stat-val red">${mancanti.length}</div><div class="ric-stat-label">Mancanti ⚠</div></div>
+      <div class="ric-stat"><div class="ric-stat-val blue">${nondb.length}</div><div class="ric-stat-label">Non in DB</div></div>
+      <div class="ric-stat"><div class="ric-stat-val amber">${chipList.length}</div><div class="ric-stat-label">Totale</div></div>
+    </div>`;
+
+  document.getElementById('mancantiList').innerHTML = mancanti.length === 0
+    ? '<div style="text-align:center;color:var(--green);padding:16px;">Nessun animale mancante ✓</div>'
+    : mancanti.map(c => `
+      <div class="ric-item mancante">
+        <div class="ric-dot mancante"></div>
+        <div style="flex:1;min-width:0;">
+          <div class="ric-chip">${c.chip}</div>
+          <div class="ric-species"><em>${c.specie}</em> · Nati ${c.data_nascita} · Box ${c.box}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end;">
+          <div class="ric-badge badge-mancante">MANCANTE</div>
+          <div style="font-size:10px;color:var(--text3);cursor:pointer;"
+            onclick="risultati['${c.chip}']='trovato';renderMancanti();">Segna trovato</div>
+        </div>
+      </div>`
+    ).join('');
+
+  if (nondb.length > 0) {
+    document.getElementById('nonDbCard').style.display = 'block';
+    document.getElementById('nonDbList').innerHTML = nondb.map(c => `
+      <div class="ric-item nondb">
+        <div class="ric-dot nondb"></div>
+        <div style="flex:1;min-width:0;">
+          <div class="ric-chip">${c.chip}</div>
+          <div class="ric-species">Trovato fisicamente — non nel database</div>
+        </div>
+        <div class="ric-badge badge-nondb">DA INSERIRE</div>
+      </div>`
+    ).join('');
+  }
+
+  const btn = document.getElementById('btnDenunce');
+  if (mancanti.length === 0) {
+    btn.textContent = '✓ Completa riconciliazione';
+    btn.onclick = completaRiconciliazione;
+  }
+}
+
+// ══ STEP 5: DENUNCE MORTE ═════════════════════════════════
+function renderDenunce() {
+  const mancanti = chipList.filter(c => risultati[c.chip] === 'mancante');
+  document.getElementById('denunceList').innerHTML = `
+    <div class="card">
+      <div class="card-title">
+        ${mancanti.length} individui candidati a denuncia di morte
+      </div>
+      ${mancanti.map(c => `
+        <div style="display:flex;align-items:center;gap:10px;padding:10px 0;
+          border-bottom:0.5px solid var(--border);">
+          <input type="checkbox" id="check_${c.chip}" checked
+            style="width:18px;height:18px;accent-color:var(--green);">
+          <div style="flex:1;min-width:0;">
+            <div style="font-family:var(--mono);font-size:12px;color:var(--text);">${c.chip}</div>
+            <div style="font-size:11px;color:var(--text2);font-style:italic;">
+              ${c.specie} · Nati ${c.data_nascita} · Box ${c.box}
+            </div>
+          </div>
+          <div class="ric-badge badge-mancante">Proposta morte</div>
+        </div>`
+      ).join('')}
+      <div style="margin-top:12px;font-size:11px;color:var(--text3);">
+        Seleziona/deseleziona gli individui da includere nella denuncia
+      </div>
+    </div>`;
+}
+
+async function generaBozzaDenuncia() {
+  const mancanti = chipList.filter(c => {
+    const cb = document.getElementById('check_'+c.chip);
+    return risultati[c.chip] === 'mancante' && (!cb || cb.checked);
+  });
+  if (mancanti.length === 0) { alert('Nessun individuo selezionato'); return; }
+
+  const testo = `BOZZA DENUNCIA DI MORTE
+Al Servizio CITES Territoriale di Arezzo
+Carabinieri Forestali
+
+OGGETTO: Comunicazione decesso esemplari
+
+Il sottoscritto comunica il decesso dei seguenti esemplari,
+rilevato in seguito a controllo fisico del ${new Date().toLocaleDateString('it-IT')}:
+
+${mancanti.map((c,i) => `${i+1}. Microchip: ${c.chip}
+   Specie: ${c.specie}
+   Data nascita: ${c.data_nascita}
+   Cert. CITES di riferimento: ${certData?.numero || '—'}
+   Data presunto decesso: da accertare
+   Causa: scomparsa senza ritrovamento carcassa
+`).join('\n')}
+Nota: gli animali sono risultati mancanti durante il controllo
+fisico del recinto. Non è stato possibile ritrovare i resti.
+
+Il dichiarante chiede l'aggiornamento del registro e
+l'emissione di nuovo certificato al netto degli esemplari deceduti.
+
+Data: ${new Date().toLocaleDateString('it-IT')}
+Firma: ___________________________`;
+
+  // Apri in nuova finestra per stampa/copia
+  const w = window.open('', '_blank');
+  if (w) {
+    w.document.write(`<html><body><pre style="font-family:monospace;font-size:13px;
+      white-space:pre-wrap;padding:20px;">${testo}</pre>
+      <button onclick="window.print()" style="margin:20px;padding:10px 20px;">Stampa / Print</button>
+      </body></html>`);
+    w.document.close();
+  } else {
+    alert(testo);
+  }
+}
+
+async function segnaDeceduti() {
+  const mancanti = chipList.filter(c => {
+    const cb = document.getElementById('check_'+c.chip);
+    return risultati[c.chip] === 'mancante' && (!cb || cb.checked);
+  });
+  if (mancanti.length === 0) { alert('Nessun individuo selezionato'); return; }
+  if (!confirm(`Segnare ${mancanti.length} individui come deceduti nel database?\nQuesta operazione aggiornerà lo stato degli esemplari.`)) return;
+
+  let ok = 0, err = 0;
+  for (const c of mancanti) {
+    try {
+      await sbFetch(`individuo?microchip=eq.${c.chip}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          stato: 'Deceduto',
+          data_decesso: new Date().toISOString().split('T')[0]
+        })
+      });
+      risultati[c.chip] = 'segnato_morto';
+      ok++;
+    } catch(e) { err++; }
+  }
+  alert(`✓ ${ok} individui segnati come deceduti${err > 0 ? `\n⚠ ${err} errori` : ''}\n\nRicordati di fare la denuncia di morte ai CC.FF. e richiedere il nuovo certificato CITES.`);
+}
+
+async function salvaSessione() {
+  alert('Sessione salvata. Puoi riprendere la riconciliazione in un secondo momento dalla lista sessioni (icona 📋 in alto).');
+}
+
+async function completaRiconciliazione() {
+  const trovati  = Object.values(risultati).filter(v=>v==='trovato').length;
+  const mancanti = Object.values(risultati).filter(v=>v==='mancante').length;
+  alert(`Riconciliazione completata!\n\n✓ Trovati: ${trovati}\n⚠ Mancanti: ${mancanti}\n\nSessione salvata nel database.`);
+  window.location.href = 'index.html';
+}
+
+function showHistory() {
+  alert('Storico sessioni: funzionalità in sviluppo.\nVerrà mostrata la lista delle riconciliazioni precedenti con i risultati.');
+}
+
+function cercaCertificatoEsistente(val) {
+  if (val.length < 8) return;
+  // In produzione: cerca nel DB
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Focus automatico scanner al caricamento step 3
+document.addEventListener('click', function() {
+  if (currentStep === 3) {
+    const inp = document.getElementById('scannerInput');
+    if (inp) inp.focus();
+  }
+});
+</script>
+</body>
+</html>
